@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Businessmap — Simulação Iniciativa Cross (Golden Images V2 / Chainguard)</title>
+  <style>
+    :root {
+      --bg-app: #18191c;
+      --bg-topbar: #202226;
+      --bg-subbar: #26282d;
+      --bg-lane: #1d1f23;
+      --bg-col: #222428;
+      --bg-card: #2c2f35;
+      --bg-card-hover: #353941;
+      --border-dark: #383c44;
+      --text-main: #f1f3f5;
+      --text-muted: #9ca3af;
+
+      --col-priorizado: #3b82f6;
+      --col-andamento: #f97316;
+      --col-concluido: #22c55e;
+      --col-cancelado: #ef4444;
+      --col-archive: #a855f7;
+
+      --purple-badge: #7c3aed;
+      --green-pill: #22c55e;
+      --orange-pill: #f97316;
+      --gray-pill: #4b5563;
+    }
+
+    * { box-sizing: border-box; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg-app); color: var(--text-main); overflow-x: hidden; }
+
+    .bmap-topbar {
+      background: var(--bg-topbar);
+      border-bottom: 1px solid var(--border-dark);
+      height: 48px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bmap-brand { display: flex; align-items: center; gap: 14px; }
+    .logo-bmap {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .logo-icon {
+      width: 22px; height: 22px; border-radius: 5px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900;
+    }
+
+    .board-switcher {
+      display: flex;
+      background: #141518;
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .board-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .board-tab:hover { color: #fff; background: #262930; }
+    .board-tab.active { background: #2563eb; color: #fff; }
+    .tab-level {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.16);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted); }
+
+    .bmap-subbar {
+      background: var(--bg-subbar);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .workflow-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .workflow-subtitle { font-size: 11.5px; color: var(--text-muted); font-weight: 400; }
+
+    .context-strip {
+      background: #1e232d;
+      border-bottom: 1px solid #2d3748;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .context-strip strong { color: #60a5fa; }
+
+    .workspace { display: flex; min-height: calc(100vh - 125px); }
+    .backlog-rail {
+      width: 30px;
+      background: #1c1e22;
+      border-right: 1px solid var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 14px;
+      user-select: none;
+    }
+    .backlog-rail span {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+    .board-container { flex: 1; padding: 10px; overflow-x: auto; }
+
+    .lineage-bar {
+      background: #20232a;
+      border: 1px solid #323846;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .lineage-chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lineage-node {
+      background: #2a2e37;
+      border: 1px solid #404654;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lineage-node.current { border-color: #3b82f6; background: #1e3a8a33; }
+    .lineage-arrow { color: #6b7280; font-weight: bold; }
+
+    .swimlane {
+      background: var(--bg-lane);
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+    .swimlane-header {
+      background: #25282e;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border-dark);
+      border-radius: 6px 6px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .lane-badge {
+      background: #1e3a8a;
+      color: #93c5fd;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .columns-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(235px, 1fr));
+      gap: 8px;
+      padding: 8px;
+    }
+    .bmap-col {
+      background: var(--bg-col);
+      border-radius: 4px;
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+    }
+    .col-top {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 3px solid transparent;
+      background: #272a30;
+      border-radius: 4px 4px 0 0;
+    }
+    .col-top.c-prio { border-top-color: var(--col-priorizado); }
+    .col-top.c-prog { border-top-color: var(--col-andamento); }
+    .col-top.c-done { border-top-color: var(--col-concluido); }
+    .col-top.c-canc { border-top-color: var(--col-cancelado); }
+    .col-top.c-arch { border-top-color: var(--col-archive); }
+    .col-body { padding: 6px; flex: 1; }
+
+    .bmap-card {
+      background: var(--bg-card);
+      border: 1px solid #3c4049;
+      border-left: 3px solid #ef4444;
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .bmap-card:hover { background: var(--bg-card-hover); transform: translateY(-1px); border-color: #60a5fa; }
+
+    .card-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .pct-pill {
+      background: var(--purple-badge);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 3px;
+    }
+    .pct-pill.full { background: #16a34a; }
+
+    .card-icons { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+    .avatar-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #2563eb; color: #fff;
+      font-size: 9px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .card-title-bmap {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f3f4f6;
+      line-height: 1.35;
+      margin-bottom: 7px;
+    }
+
+    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+    .tag-chip {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: #93c5fd;
+    }
+    .tag-chip.prio { color: #fca5a5; border-color: #7f1d1d; background: #450a0a; }
+    .tag-chip.area { color: #6ee7b7; border-color: #065f46; background: #022c22; }
+    .tag-chip.freeze { color: #d8b4fe; border-color: #6b21a8; background: #2e1065; }
+
+    .child-pills { display: flex; gap: 3px; margin-bottom: 7px; align-items: center; flex-wrap: wrap; }
+    .pill { height: 7px; width: 16px; border-radius: 2px; background: var(--gray-pill); }
+    .pill.done { background: var(--green-pill); }
+    .pill.doing { background: var(--orange-pill); }
+
+    .card-footer-bmap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      border-top: 1px solid #373b43;
+      padding-top: 5px;
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-box {
+      background: #23262b;
+      border: 1px solid #424752;
+      border-radius: 8px;
+      max-width: 680px;
+      width: 100%;
+      padding: 20px;
+      color: #f3f4f6;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid #383c44; padding-bottom: 12px; margin-bottom: 14px; }
+    .modal-top h3 { margin: 0; font-size: 16px; }
+    .btn-close { background: none; border: none; color: #9ca3af; font-size: 22px; cursor: pointer; }
+
+    .bmap-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #1a1c20;
+      border: 1px solid #32363f;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .bmap-field span { display: block; font-size: 10.5px; color: #9ca3af; text-transform: uppercase; margin-bottom: 2px; }
+    .bmap-field strong { color: #e5e7eb; }
+
+    .criteria-box {
+      background: #1a1c20;
+      border-left: 3px solid #3b82f6;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      border-radius: 0 6px 6px 0;
+    }
+    .repo-list {
+      background: #121316;
+      border: 1px solid #2b2f38;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+    .repo-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #93c5fd;
+      border-bottom: 1px solid #1f2229;
+    }
+    .repo-item:last-child { border-bottom: none; }
+    .repo-item input[type="checkbox"] { width: 15px; height: 15px; cursor: pointer; accent-color: #22c55e; }
+
+    .move-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px solid #383c44; }
+    .btn-move {
+      background: #2f333b;
+      border: 1px solid #4b5563;
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-move:hover { background: #3b82f6; border-color: #3b82f6; }
+  </style>
+</head>
+<body>
+
+  <div class="bmap-topbar">
+    <div class="bmap-brand">
+      <div class="logo-bmap"><span class="logo-icon">b</span> businessmap</div>
+      <div class="board-switcher">
+        <button class="board-tab active" id="tab-geral" onclick="switchLayer('geral')">
+          <span class="tab-level">Camada 1</span> Board Geral Cross Tech
+        </button>
+        <button class="board-tab" id="tab-tatico" onclick="switchLayer('tatico')">
+          <span class="tab-level">Camada 2</span> Quadro de Portfólio da Diretoria (Tech Consumer)
+        </button>
+        <button class="board-tab" id="tab-squads" onclick="switchLayer('squads')">
+          <span class="tab-level">Camada 3</span> Boards dos 3 Times (Épicos)
+        </button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span>Iniciativa Cross: Golden Images V2 / Chainguard (P1)</span>
+    </div>
+  </div>
+
+  <div class="bmap-subbar">
+    <div class="workflow-title">
+      <span id="wf-name">Portfolio Workflow — Board Geral Cross Tecnologia (GBTech)</span>
+      <span class="workflow-subtitle" id="wf-desc">Iniciativa Cross Pai • Criada por Plataforma Cloud + Agilidade</span>
+    </div>
+    <div style="font-size:12px; color:#93c5fd;">
+      🔄 Vínculo Pai ➔ Filho (roll-up automático): altere épicos/repositórios na Camada 3 e veja o impacto acima
+    </div>
+  </div>
+
+  <div class="context-strip">
+    <span id="layer-hint"><strong>Camada 1 (Iniciativa Cross Pai — GBTech):</strong> Representa a iniciativa P1 de Plataforma Cloud no nível corporativo. Não entra nas sprints dos times; consolida automaticamente o avanço das diretorias via vínculo <strong>Pai ➔ Filho (roll-up automático)</strong>.</span>
+    <span>💡 Clique no cartão para ver detalhes ou navegue pelas 3 abas acima</span>
+  </div>
+
+  <div class="workspace">
+    <div class="backlog-rail">
+      <span>(22) Iniciativas Cross 2027</span>
+    </div>
+    <div class="board-container" id="board-mount"></div>
+  </div>
+
+  <div class="modal-overlay" id="modal" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-top">
+        <div>
+          <div style="font-size:11px; color:#60a5fa; font-weight:700; margin-bottom:4px;" id="m-layer">CAMADA</div>
+          <h3 id="m-title">Título</h3>
+        </div>
+        <button class="btn-close" onclick="closeModal()">&times;</button>
+      </div>
+
+      <div class="bmap-fields">
+        <div class="bmap-field"><span>[TECH CONSUMER] Área Responsável</span><strong id="m-area"></strong></div>
+        <div class="bmap-field"><span>[TECH CONSUMER] Squads Envolvidas</span><strong id="m-squads"></strong></div>
+        <div class="bmap-field"><span>Prioridade &amp; Tipo de Conexão</span><strong id="m-prio"></strong></div>
+        <div class="bmap-field"><span>Janela Prevista de Execução (Obrigatório)</span><strong id="m-window"></strong></div>
+      </div>
+
+      <div class="criteria-box">
+        <strong style="display:block; margin-bottom:4px; color:#93c5fd;">Contexto, Objetivo &amp; Mensuração (Doc Edson):</strong>
+        <div id="m-desc"></div>
+      </div>
+
+      <div id="m-repo-wrapper">
+        <strong style="font-size:11.5px; color:#9ca3af; display:block; margin-bottom:6px;" id="m-repo-label">Repositórios Mapeados:</strong>
+        <div class="repo-list" id="m-repos"></div>
+      </div>
+
+      <div class="move-bar" id="m-move-bar">
+        <span style="font-size:12px; color:#9ca3af;">Mover Épico no Workflow:</span>
+        <button class="btn-move" onclick="moveEpic('priorizado')">Priorizado</button>
+        <button class="btn-move" onclick="moveEpic('andamento')">Em Andamento</button>
+        <button class="btn-move" onclick="moveEpic('concluido')">Concluído</button>
+        <button class="btn-move" onclick="moveEpic('cancelado')">Cancelado</button>
+        <button class="btn-move" onclick="moveEpic('archive')">Ready to Archive</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let currentLayer = "geral";
+  let selectedId = null;
+
+  const epics = [
+    {
+      id: "EP-CEX",
+      squad: "CEx Tech Core",
+      lane: "Board Squad: CEx Tech Core (Líder de Engenharia CEx)",
+      title: "Golden Images V2 / Chainguard — CEx Tech Core (1 repo)",
+      col: "concluido",
+      window: "Fev/2027 (Q1)",
+      freeze: "",
+      deadline: "28 Fev 2027",
+      owner: "CX",
+      desc: "Atualização da imagem base Kubernetes para Chainguard (distroless) com SLA de correção de vulnerabilidades críticas em até 7 dias.",
+      repos: [
+        { name: "github.com/grupoboticario/cons-sf-instant-messenger-salesforce-byoc", done: true }
+      ]
+    },
+    {
+      id: "EP-MARTECH",
+      squad: "Martech Automation",
+      lane: "Board Squad: Martech Automation (Líder de Engenharia Martech)",
+      title: "Golden Images V2 / Chainguard — Martech Automation (4 repos)",
+      col: "andamento",
+      window: "Jan–Mar/2027 (Q1)",
+      freeze: "",
+      deadline: "31 Mar 2027",
+      owner: "MA",
+      desc: "Migração dos 4 serviços Kubernetes de Martech para imagens base Chainguard. 2 repositórios já migrados em produção e 2 em andamento na sprint atual.",
+      repos: [
+        { name: "github.com/grupoboticario/cons-produtos-api-orquestrador-campanhas", done: true },
+        { name: "github.com/grupoboticario/cons-martech-automation-martech-crawlers", done: true },
+        { name: "github.com/grupoboticario/cons-martech-automation-dpm-integration", done: false },
+        { name: "github.com/grupoboticario/cons-mtaut-conector-kafka-cdp", done: false }
+      ]
+    },
+    {
+      id: "EP-PROMO",
+      squad: "Motor de Promoções",
+      lane: "Board Squad: Motor de Promoções (Líder de Engenharia Promoções)",
+      title: "Golden Images V2 / Chainguard — Motor de Promoções (6 repos)",
+      col: "priorizado",
+      window: "Mar/2027 (Pós-Freezing Ciclo)",
+      freeze: "Freezing Jan–Fev Registrado",
+      deadline: "31 Mar 2027",
+      owner: "MP",
+      desc: "Devido ao freezing de campanhas comerciais em Jan–Fev, a janela pactuada do time está registrada para Março/2027, encerrando cobranças repetitivas até lá.",
+      repos: [
+        { name: "github.com/grupoboticario/franq-motor-onetoone-personalized", done: false },
+        { name: "github.com/grupoboticario/franq-motor-de-promocoes-onetoone", done: false },
+        { name: "github.com/grupoboticario/franq-motor-de-promocoes-monitor", done: false },
+        { name: "github.com/grupoboticario/franq-motor-genai-bot", done: false },
+        { name: "github.com/grupoboticario/franq-motor-de-promocoes-adaptercloud", done: false },
+        { name: "github.com/grupoboticario/franq-motor-de-promocoes-adaptercm", done: false }
+      ]
+    }
+  ];
+
+  function getEpicPct(ep) {
+    if (ep.col === "concluido" || ep.col === "archive") return 100;
+    const doneRepos = ep.repos.filter(r => r.done).length;
+    return Math.round((doneRepos / ep.repos.length) * 100);
+  }
+
+  function getTacticalStats() {
+    const pcts = epics.map(getEpicPct);
+    const avgPct = Math.round(pcts.reduce((a, b) => a + b, 0) / epics.length);
+    const allDone = epics.every(e => e.col === "concluido" || e.col === "archive");
+    const anyActive = epics.some(e => e.col === "andamento" || e.col === "concluido");
+    const col = allDone ? "concluido" : anyActive ? "andamento" : "priorizado";
+    const pills = epics.map(e => (e.col === "concluido" || e.col === "archive") ? "done" : e.col === "andamento" ? "doing" : "todo");
+    return { pct: avgPct, col, pills };
+  }
+
+  function switchLayer(layer) {
+    currentLayer = layer;
+    document.querySelectorAll(".board-tab").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + layer).classList.add("active");
+
+    const meta = {
+      geral: {
+        name: "Portfolio Workflow — Board Geral Cross Tecnologia (GBTech)",
+        desc: "Camada 1 • Iniciativa Cross Pai (Criada por Plataforma Cloud + Agilidade)",
+        hint: "<strong>Camada 1 (Iniciativa Cross Pai — GBTech):</strong> Representa a iniciativa P1 de Plataforma Cloud no nível corporativo. Não entra nas sprints dos times; consolida automaticamente o avanço das diretorias via vínculo <strong>Pai ➔ Filho (roll-up automático)</strong>."
+      },
+      tatico: {
+        name: "Quadro de Portfólio da Diretoria — Tech Consumer",
+        desc: "Camada 2 • Iniciativa Filha criada pelo Principal Engineer (Edson Dewes)",
+        hint: "<strong>Camada 2 (Quadro de Portfólio da Diretoria — Tech Consumer):</strong> Cartão único criado pelo Principal na raia <em>Cross Diretoria - Iniciativas Técnicas</em>, conectado via <strong>Pai ➔ Filho (roll-up automático)</strong> à Iniciativa Cross Pai e aos 3 Épicos dos times."
+      },
+      squads: {
+        name: "Epic Workflow — Boards Operacionais das 3 Squads Impactadas",
+        desc: "Camada 3 • Épicos Filhos criados pelos Líderes de Engenharia com Janela de Execução e Repositórios",
+        hint: "<strong>Camada 3 (Boards dos 3 Times):</strong> Cada líder de engenharia absorve seu escopo real (1, 4 ou 6 repos) e registra a janela pactuada. Mova um épico aqui e veja o % subir via <strong>Pai ➔ Filho (roll-up automático)</strong> nas Camadas 1 e 2!"
+      }
+    };
+
+    document.getElementById("wf-name").innerText = meta[layer].name;
+    document.getElementById("wf-desc").innerText = meta[layer].desc;
+    document.getElementById("layer-hint").innerHTML = meta[layer].hint;
+    render();
+  }
+
+  function render() {
+    const tStats = getTacticalStats();
+    const mount = document.getElementById("board-mount");
+
+    const columns = [
+      { key: "priorizado", label: "Priorizado", cls: "c-prio" },
+      { key: "andamento", label: "Em Andamento", cls: "c-prog" },
+      { key: "concluido", label: "Concluído", cls: "c-done" },
+      { key: "cancelado", label: "Cancelado", cls: "c-canc" },
+      { key: "archive", label: "Ready to Archive", cls: "c-arch" }
+    ];
+
+    const lineageHtml = `
+      <div class="lineage-bar">
+        <div class="lineage-chain">
+          <span style="color:#9ca3af; font-weight:600;">Vínculo Pai ➔ Filho (roll-up automático):</span>
+          <div class="lineage-node ${currentLayer === 'geral' ? 'current' : ''}" onclick="switchLayer('geral')">
+            <span>🏛️ <strong>Iniciativa Cross Pai (GBTech):</strong> Golden Images V2</span>
+            <span class="pct-pill ${tStats.pct === 100 ? 'full' : ''}">${tStats.pct}%</span>
+          </div>
+          <span class="lineage-arrow">➔</span>
+          <div class="lineage-node ${currentLayer === 'tatico' ? 'current' : ''}" onclick="switchLayer('tatico')">
+            <span>🎯 <strong>Portfólio da Diretoria (Tech Consumer):</strong> Edson</span>
+            <span class="pct-pill ${tStats.pct === 100 ? 'full' : ''}">${tStats.pct}%</span>
+          </div>
+          <span class="lineage-arrow">➔</span>
+          <div class="lineage-node ${currentLayer === 'squads' ? 'current' : ''}" onclick="switchLayer('squads')">
+            <span>⚙️ <strong>Times (3 Épicos Filhos / 11 Repos)</strong></span>
+          </div>
+        </div>
+        <span style="font-size:11px; color:#9ca3af;">Clique nos nós para navegar entre camadas</span>
+      </div>
+    `;
+
+    let lanes = {};
+
+    if (currentLayer === "geral") {
+      lanes["Plataforma Cloud & Segurança — Iniciativas Cross 2027 (GBTech)"] = [{
+        id: "PAI-GBTECH",
+        col: tStats.col,
+        pct: tStats.pct,
+        title: "Adoção de Golden Images V2 / Chainguard",
+        prio: "P1 • Mandatória GBTech",
+        window: "Jan–Jul/2027",
+        area: "Plataforma Cloud + Segurança",
+        deadline: "31 Jul 2027",
+        owner: "PC",
+        links: "1 Diretoria Piloto (Tech Consumer)",
+        pills: tStats.pills
+      }];
+    } else if (currentLayer === "tatico") {
+      lanes["Cross Diretoria - Iniciativas Técnicas (Quadro de Portfólio Tech Consumer)"] = [{
+        id: "INIC-EDSON",
+        col: tStats.col,
+        pct: tStats.pct,
+        title: "[Tech Consumer] Adoção de Golden Images V2 / Chainguard",
+        prio: "P1 • Obrigatória (gbtech)",
+        window: "Jan–Mar/2027 (Q1)",
+        area: "Cross Diretoria - Iniciativas Técnicas",
+        deadline: "31 Mar 2027",
+        owner: "ED",
+        links: "3 Épicos Filhos (11 repos)",
+        pills: tStats.pills
+      }];
+    } else {
+      epics.forEach(ep => {
+        const pct = getEpicPct(ep);
+        const repoPills = ep.repos.map(r => r.done ? "done" : ep.col === "andamento" ? "doing" : "todo");
+        lanes[ep.lane] = [{
+          id: ep.id,
+          col: ep.col,
+          pct: pct,
+          title: ep.title,
+          prio: "P1 • Filho da Iniciativa (Tech Consumer)",
+          window: ep.window,
+          freeze: ep.freeze,
+          area: ep.squad,
+          deadline: ep.deadline,
+          owner: ep.owner,
+          links: `${ep.repos.filter(r => r.done).length}/${ep.repos.length} repos concluídos`,
+          pills: repoPills
+        }];
+      });
+    }
+
+    const lanesHtml = Object.entries(lanes).map(([laneTitle, cards]) => {
+      const colsHtml = columns.map(col => {
+        const colCards = cards.filter(c => c.col === col.key);
+        const cardsHtml = colCards.map(c => `
+          <div class="bmap-card" onclick="openModal('${c.id}')">
+            <div class="card-row-top">
+              <span class="pct-pill ${c.pct === 100 ? 'full' : ''}">${c.pct}%</span>
+              <div class="card-icons">
+                <span>🔗 ${c.links}</span>
+                <span class="avatar-dot">${c.owner}</span>
+              </div>
+            </div>
+            <div class="card-title-bmap">${c.title}</div>
+            <div class="card-tags">
+              <span class="tag-chip prio">${c.prio}</span>
+              <span class="tag-chip">📅 ${c.window}</span>
+              ${c.freeze ? `<span class="tag-chip freeze">❄️ ${c.freeze}</span>` : ''}
+              <span class="tag-chip area">${c.area}</span>
+            </div>
+            <div class="child-pills" title="Progresso dos itens vinculados">${c.pills.map(p => `<span class="pill ${p}"></span>`).join("")}</div>
+            <div class="card-footer-bmap">
+              <span>🗓️ Prazo: ${c.deadline}</span>
+              <span>#${c.id}</span>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="bmap-col">
+            <div class="col-top ${col.cls}">
+              <span>${col.label}</span>
+              <span style="font-size:11px; color:#9ca3af;">${colCards.length}</span>
+            </div>
+            <div class="col-body">${cardsHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="swimlane">
+          <div class="swimlane-header">
+            <span>▾ ${laneTitle}</span>
+            <span class="lane-badge">${currentLayer === 'squads' ? 'Board do Time' : 'Quadro de Portfólio'}</span>
+          </div>
+          <div class="columns-grid">${colsHtml}</div>
+        </div>
+      `;
+    }).join("");
+
+    mount.innerHTML = lineageHtml + lanesHtml;
+  }
+
+  function openModal(id) {
+    selectedId = id;
+    const modal = document.getElementById("modal");
+    const moveBar = document.getElementById("m-move-bar");
+    const repoList = document.getElementById("m-repos");
+
+    if (id === "PAI-GBTECH" || id === "INIC-EDSON") {
+      const isPai = id === "PAI-GBTECH";
+      document.getElementById("m-layer").innerText = isPai
+        ? "CAMADA 1 • INICIATIVA CROSS PAI (GBTECH)"
+        : "CAMADA 2 • QUADRO DE PORTFÓLIO DA DIRETORIA (TECH CONSUMER)";
+      document.getElementById("m-title").innerText = isPai
+        ? "Adoção de Golden Images V2 / Chainguard"
+        : "[Tech Consumer] Adoção de Golden Images V2 / Chainguard";
+      document.getElementById("m-area").innerText = isPai ? "Plataforma Cloud + Segurança" : "Cross Diretoria - Iniciativas Técnicas";
+      document.getElementById("m-squads").innerText = "Martech Automation, CEx Tech Core, Motor de Promoções";
+      document.getElementById("m-prio").innerText = "P1 • Vínculo Pai ➔ Filho (roll-up automático)";
+      document.getElementById("m-window").innerText = "Prazo Corporativo: 03/2027 (Tech Consumer)";
+      document.getElementById("m-desc").innerText = "O time de segurança e plataforma está disponibilizando novas imagens base distroless Chainguard para aplicações Kubernetes com SLA de vulnerabilidades críticas de até 7 dias. Mensuração: Percentual de conclusão de cada time.";
+      document.getElementById("m-repo-label").innerText = "Épicos Filhos Vinculados (Status Consolidado Automaticamente):";
+      repoList.innerHTML = epics.map(ep => `
+        <div class="repo-item">
+          <span>${getEpicPct(ep) === 100 ? '✅' : '⏳'} <strong>${ep.squad}:</strong> ${getEpicPct(ep)}% concluído (${ep.repos.filter(r => r.done).length}/${ep.repos.length} repos) — Janela: ${ep.window}</span>
+        </div>
+      `).join("");
+      moveBar.style.display = "none";
+    } else {
+      const ep = epics.find(e => e.id === id);
+      document.getElementById("m-layer").innerText = "CAMADA 3 • ÉPICO FILHO NO BOARD DO TIME";
+      document.getElementById("m-title").innerText = ep.title;
+      document.getElementById("m-area").innerText = "Cross Diretoria - Iniciativas Técnicas";
+      document.getElementById("m-squads").innerText = ep.squad;
+      document.getElementById("m-prio").innerText = "P1 • Pai ➔ Filho (roll-up automático)";
+      document.getElementById("m-window").innerText = ep.window + (ep.freeze ? ` (${ep.freeze})` : "");
+      document.getElementById("m-desc").innerText = ep.desc;
+      document.getElementById("m-repo-label").innerText = "Repositórios do Time (Marque/desmarque para testar o roll-up automático):";
+      repoList.innerHTML = ep.repos.map((r, idx) => `
+        <label class="repo-item" style="cursor:pointer;">
+          <input type="checkbox" ${r.done ? 'checked' : ''} onchange="toggleRepo('${ep.id}', ${idx})" />
+          <span>${r.name}</span>
+        </label>
+      `).join("");
+      moveBar.style.display = "flex";
+    }
+
+    modal.style.display = "flex";
+  }
+
+  function toggleRepo(epicId, repoIdx) {
+    const ep = epics.find(e => e.id === epicId);
+    ep.repos[repoIdx].done = !ep.repos[repoIdx].done;
+    const doneCount = ep.repos.filter(r => r.done).length;
+    if (doneCount === ep.repos.length) ep.col = "concluido";
+    else if (doneCount > 0) ep.col = "andamento";
+    else ep.col = "priorizado";
+    render();
+    openModal(epicId);
+  }
+
+  function moveEpic(newCol) {
+    const ep = epics.find(e => e.id === selectedId);
+    if (ep) {
+      ep.col = newCol;
+      if (newCol === "concluido" || newCol === "archive") {
+        ep.repos.forEach(r => r.done = true);
+      } else if (newCol === "priorizado") {
+        ep.repos.forEach(r => r.done = false);
+      }
+      render();
+      closeModal();
+    }
+  }
+
+  function closeModal() {
+    document.getElementById("modal").style.display = "none";
+  }
+
+  render();
+</script>
+</body>
+</html>
